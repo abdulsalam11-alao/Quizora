@@ -17,6 +17,12 @@ const generateQuizSchema = z.object({
   focusTopic: z.string().trim().min(1).max(120).optional(),
 }).strict();
 
+const listQuizzesSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+});
+
+const QUIZ_PAGE_SIZE = 10;
+
 function requireGuest(req: Request) {
   if (!req.guestUser) {
     throw new AppError(401, "Please start a guest session to continue.", "GUEST_AUTH_REQUIRED");
@@ -79,7 +85,15 @@ export const generateQuiz = asyncHandler(async (req: Request, res: Response) => 
 
 export const listQuizzes = asyncHandler(async (req: Request, res: Response) => {
   const guestId = requireGuest(req);
-  const quizzes = await Quiz.find({ guest: guestId }).sort({ createdAt: -1 }).lean();
+  const { page } = listQuizzesSchema.parse(req.query);
+  const [total, quizzes] = await Promise.all([
+    Quiz.countDocuments({ guest: guestId }),
+    Quiz.find({ guest: guestId })
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * QUIZ_PAGE_SIZE)
+      .limit(QUIZ_PAGE_SIZE)
+      .lean(),
+  ]);
   const attempts = await QuizAttempt.find({ guest: guestId, quiz: { $in: quizzes.map((quiz) => quiz._id) } })
     .sort({ createdAt: -1 })
     .select("quiz startedAt submittedAt timedOut scorePercent overallScorePercent")
@@ -103,6 +117,12 @@ export const listQuizzes = asyncHandler(async (req: Request, res: Response) => {
         } : null,
       };
     }),
+    pagination: {
+      page,
+      pageSize: QUIZ_PAGE_SIZE,
+      total,
+      pages: Math.ceil(total / QUIZ_PAGE_SIZE),
+    },
   });
 });
 

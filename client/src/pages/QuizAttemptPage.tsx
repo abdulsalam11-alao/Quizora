@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import AppHeader from "@/components/layout/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -53,6 +54,7 @@ export default function QuizAttemptPage() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingSubmit, setConfirmingSubmit] = useState(false);
   const [savingReview, setSavingReview] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,10 +106,10 @@ export default function QuizAttemptPage() {
     }
   }
 
-  const finishAttempt = useCallback(async (automatic: boolean) => {
+  const finishAttempt = useCallback(async () => {
     if (!quiz || !attempt || submitLock.current) return;
-    if (!automatic && !window.confirm("Submit this quiz now? You won’t be able to change your answers.")) return;
     submitLock.current = true;
+    setConfirmingSubmit(false);
     setSubmitting(true);
     setError(null);
     try {
@@ -126,7 +128,7 @@ export default function QuizAttemptPage() {
     }
   }, [attempt, quiz]);
 
-  autoSubmit.current = () => { void finishAttempt(true); };
+  autoSubmit.current = () => { void finishAttempt(); };
 
   useEffect(() => {
     if (!attempt?.expiresAt || attempt.submittedAt) {
@@ -331,7 +333,7 @@ export default function QuizAttemptPage() {
                   {currentIndex < quiz.questions.length - 1 ? (
                     <Button onClick={() => setCurrentIndex((index) => Math.min(quiz.questions.length - 1, index + 1))}>Next question</Button>
                   ) : (
-                    <Button loading={submitting} onClick={() => void finishAttempt(false)}>Submit quiz</Button>
+                    <Button loading={submitting} onClick={() => setConfirmingSubmit(true)}>Submit quiz</Button>
                   )}
                 </div>
               </Card>
@@ -359,7 +361,7 @@ export default function QuizAttemptPage() {
                   })}
                 </div>
                 <p className="mt-3 text-xs leading-5 text-ink-faint">Answered questions are marked green. You can move between questions before submitting.</p>
-                <Button className="mt-4 w-full" variant="secondary" loading={submitting} onClick={() => void finishAttempt(false)}>Submit quiz</Button>
+                <Button className="mt-4 w-full" variant="secondary" loading={submitting} onClick={() => setConfirmingSubmit(true)}>Submit quiz</Button>
               </Card>
             </div>
           </>
@@ -459,6 +461,18 @@ export default function QuizAttemptPage() {
           </section>
         )}
       </main>
+      <ConfirmationDialog
+        open={confirmingSubmit}
+        title="Submit quiz?"
+        description="Submit your answers now? You won’t be able to change them afterward."
+        confirmLabel="Submit quiz"
+        pending={submitting}
+        onConfirm={() => {
+          setConfirmingSubmit(false);
+          void finishAttempt();
+        }}
+        onCancel={() => setConfirmingSubmit(false)}
+      />
     </div>
   );
 }

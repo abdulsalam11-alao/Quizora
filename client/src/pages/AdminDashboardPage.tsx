@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 import { useToast } from "@/context/ToastContext";
 import {
   AdminDocument,
@@ -55,6 +56,11 @@ export default function AdminDashboardPage() {
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingDeletion, setPendingDeletion] = useState<{
+    kind: "document" | "quiz";
+    id: string;
+    label: string;
+  } | null>(null);
 
   const loadStats = useCallback(async () => {
     setStatsError(null);
@@ -141,12 +147,12 @@ export default function AdminDashboardPage() {
     }
   }
 
-  async function handleDelete(kind: "document" | "quiz", id: string, label: string) {
-    if (!window.confirm(`Permanently delete "${label}"? This cannot be undone.`)) return;
+  async function handleDelete(kind: "document" | "quiz", id: string) {
     setBusy(true);
     try {
       if (kind === "document") await deleteAdminDocument(id);
       else await deleteAdminQuiz(id);
+      setPendingDeletion(null);
       toast(`${kind === "document" ? "Document" : "Quiz"} deleted.`, "success");
       await Promise.all([loadList(), loadStats()]);
     } catch (error) {
@@ -270,7 +276,7 @@ export default function AdminDashboardPage() {
                   <table className="w-full min-w-[720px] text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-faint"><tr><th className="px-4 py-3">Document</th><th className="px-4 py-3">Guest</th><th className="px-4 py-3">Size / pages</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Uploaded</th><th className="px-4 py-3">Manage</th></tr></thead>
                     <tbody className="divide-y divide-line">
-                      {documents.map((document) => <tr key={document.id}><td className="max-w-64 truncate px-4 py-3 font-medium" title={document.originalName}>{document.originalName}</td><td className="px-4 py-3">{document.ownerName}</td><td className="px-4 py-3 text-ink-soft">{formatBytes(document.sizeBytes)} · {document.pageCount} pages</td><td className="px-4 py-3 capitalize">{document.status.replace("_", " ")}</td><td className="px-4 py-3 text-ink-soft">{formatDate(document.createdAt)}</td><td className="px-4 py-3"><Button size="sm" variant="danger" disabled={busy} onClick={() => void handleDelete("document", document.id, document.originalName)}>Delete</Button></td></tr>)}
+                      {documents.map((document) => <tr key={document.id}><td className="max-w-64 truncate px-4 py-3 font-medium" title={document.originalName}>{document.originalName}</td><td className="px-4 py-3">{document.ownerName}</td><td className="px-4 py-3 text-ink-soft">{formatBytes(document.sizeBytes)} · {document.pageCount} pages</td><td className="px-4 py-3 capitalize">{document.status.replace("_", " ")}</td><td className="px-4 py-3 text-ink-soft">{formatDate(document.createdAt)}</td><td className="px-4 py-3"><Button size="sm" variant="danger" disabled={busy} onClick={() => setPendingDeletion({ kind: "document", id: document.id, label: document.originalName })}>Delete</Button></td></tr>)}
                       {documents.length === 0 && <tr><td className="px-4 py-8 text-center text-ink-faint" colSpan={6}>No documents found.</td></tr>}
                     </tbody>
                   </table>
@@ -279,7 +285,7 @@ export default function AdminDashboardPage() {
                   <table className="w-full min-w-[760px] text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-faint"><tr><th className="px-4 py-3">Source document</th><th className="px-4 py-3">Guest</th><th className="px-4 py-3">Questions</th><th className="px-4 py-3">Mode / level</th><th className="px-4 py-3">Attempts</th><th className="px-4 py-3">Created</th><th className="px-4 py-3">Manage</th></tr></thead>
                     <tbody className="divide-y divide-line">
-                      {quizzes.map((quiz) => <tr key={quiz.id}><td className="max-w-52 truncate px-4 py-3 font-medium" title={quiz.documentName}>{quiz.documentName}</td><td className="px-4 py-3">{quiz.ownerName}</td><td className="px-4 py-3">{quiz.questionCount} · {quiz.questionType}</td><td className="px-4 py-3 capitalize text-ink-soft">{quiz.mode} · {quiz.difficulty}</td><td className="px-4 py-3">{quiz.completed}/{quiz.attempts} completed</td><td className="px-4 py-3 text-ink-soft">{formatDate(quiz.createdAt)}</td><td className="px-4 py-3"><Button size="sm" variant="danger" disabled={busy} onClick={() => void handleDelete("quiz", quiz.id, quiz.documentName)}>Delete</Button></td></tr>)}
+                      {quizzes.map((quiz) => <tr key={quiz.id}><td className="max-w-52 truncate px-4 py-3 font-medium" title={quiz.documentName}>{quiz.documentName}</td><td className="px-4 py-3">{quiz.ownerName}</td><td className="px-4 py-3">{quiz.questionCount} · {quiz.questionType}</td><td className="px-4 py-3 capitalize text-ink-soft">{quiz.mode} · {quiz.difficulty}</td><td className="px-4 py-3">{quiz.completed}/{quiz.attempts} completed</td><td className="px-4 py-3 text-ink-soft">{formatDate(quiz.createdAt)}</td><td className="px-4 py-3"><Button size="sm" variant="danger" disabled={busy} onClick={() => setPendingDeletion({ kind: "quiz", id: quiz.id, label: quiz.documentName })}>Delete</Button></td></tr>)}
                       {quizzes.length === 0 && <tr><td className="px-4 py-8 text-center text-ink-faint" colSpan={7}>No quizzes found.</td></tr>}
                     </tbody>
                   </table>
@@ -317,6 +323,18 @@ export default function AdminDashboardPage() {
           </section>
         )}
       </main>
+      <ConfirmationDialog
+        open={pendingDeletion !== null}
+        title={`Delete ${pendingDeletion?.kind ?? "record"}?`}
+        description={pendingDeletion ? `Permanently delete "${pendingDeletion.label}"? This cannot be undone.` : ""}
+        confirmLabel="Delete permanently"
+        destructive
+        pending={busy}
+        onConfirm={() => {
+          if (pendingDeletion) void handleDelete(pendingDeletion.kind, pendingDeletion.id);
+        }}
+        onCancel={() => setPendingDeletion(null)}
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -39,6 +40,7 @@ export default function DocumentsPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [documentToDelete, setDocumentToDelete] = useState<UploadedDocument | null>(null);
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
@@ -105,11 +107,11 @@ export default function DocumentsPage() {
   }
 
   async function handleDelete(document: UploadedDocument) {
-    if (!window.confirm(`Delete "${document.originalName}" from your documents? This cannot be undone.`)) return;
     setDeletingId(document.id);
     try {
       await deleteDocument(document.id);
       setDocuments((current) => current.filter((item) => item.id !== document.id));
+      setDocumentToDelete(null);
       toast("Document deleted.", "success");
     } catch (deleteError) {
       toast(deleteError instanceof Error ? deleteError.message : "We couldn’t delete that document.", "error");
@@ -264,7 +266,7 @@ export default function DocumentsPage() {
                         size="sm"
                         disabled={deletingId === document.id}
                         loading={deletingId === document.id}
-                        onClick={() => void handleDelete(document)}
+                        onClick={() => setDocumentToDelete(document)}
                         aria-label={`Delete ${document.originalName}`}
                       >
                         Delete
@@ -304,6 +306,18 @@ export default function DocumentsPage() {
           )}
         </section>
       </main>
+      <ConfirmationDialog
+        open={documentToDelete !== null}
+        title="Delete document?"
+        description={documentToDelete ? `Delete "${documentToDelete.originalName}" from your documents? This cannot be undone.` : ""}
+        confirmLabel="Delete document"
+        destructive
+        pending={documentToDelete !== null && deletingId === documentToDelete.id}
+        onConfirm={() => {
+          if (documentToDelete) void handleDelete(documentToDelete);
+        }}
+        onCancel={() => setDocumentToDelete(null)}
+      />
     </div>
   );
 }

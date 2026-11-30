@@ -15,7 +15,7 @@ const guestLoginSchema = z.object({
 
 const accountSchema = z.object({
   username: z.string().trim().min(3).max(32).regex(/^[a-zA-Z0-9._-]+$/, "Use letters, numbers, dots, underscores, or hyphens."),
-  password: z.string().min(14, "Password must be at least 14 characters.").max(128),
+  password: z.string().min(8, "Password must be at least 8 characters.").max(128),
 }).strict();
 
 const DUMMY_PASSWORD_HASH = "scrypt$quizora-login-dummy-salt$00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";

@@ -39,6 +39,13 @@ export interface QuizListItem extends QuizSummary {
   } | null;
 }
 
+export interface QuizListPagination {
+  page: number;
+  pageSize: number;
+  total: number;
+  pages: number;
+}
+
 export interface AttemptAnswer {
   questionId: string;
   selectedIndex?: number;
@@ -81,8 +88,8 @@ export function generateQuiz(input: {
   });
 }
 
-export function listQuizzes() {
-  return api<{ quizzes: QuizListItem[] }>("/quizzes");
+export function listQuizzes(page: number) {
+  return api<{ quizzes: QuizListItem[]; pagination: QuizListPagination }>(`/quizzes?page=${page}`);
 }
 
 export function getQuiz(quizId: string) {

@@ -86,7 +86,7 @@ export default function StartPage() {
               {mode === "guest"
                 ? "Start a temporary study session with a display name."
                 : mode === "register"
-                  ? "Choose a username and a password of at least 14 characters."
+                  ? "Choose a username and a password of at least 8 characters."
                   : "Sign in with your username and password to continue learning."}
             </p>
           </div>
@@ -148,7 +148,7 @@ export default function StartPage() {
                   type="password"
                   autoComplete={mode === "register" ? "new-password" : "current-password"}
                   required
-                  minLength={14}
+                  minLength={8}
                   maxLength={128}
                   value={password}
                   onChange={(event) => {
