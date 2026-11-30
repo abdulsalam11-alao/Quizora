@@ -15,7 +15,7 @@ const loginSchema = z.object({
 const adminCookieOptions = {
   httpOnly: true,
   secure: isProd,
-  sameSite: "strict" as const,
+  sameSite: isProd ? "none" as const : "strict" as const,
   maxAge: ADMIN_SESSION_MAX_AGE,
   path: "/api",
 };
@@ -48,7 +48,7 @@ export const logoutAdmin = asyncHandler(async (_req: Request, res: Response) => 
   res.clearCookie(ADMIN_COOKIE_NAME, {
     httpOnly: true,
     secure: isProd,
-    sameSite: "strict",
+    sameSite: isProd ? "none" : "strict",
     path: "/api",
   });
   res.status(204).end();

@@ -9,7 +9,7 @@ Quizora turns text-based study PDFs into practice quizzes. It is designed for le
 - **Server:** Node.js, Express, and TypeScript. Routes delegate to controllers, services, Mongoose models, and shared middleware. Zod validates server configuration, API requests, and AI responses.
 - **Database:** MongoDB via Mongoose. Learner accounts/guest sessions, uploaded-document metadata, quiz content, attempts, and Gemini quota counters are separate records linked by MongoDB references.
 - **PDF/AI flow:** Phase 3 validates PDF uploads, extracts text in memory, and saves the extracted text and safe metadata for the owning guest. Original PDF bytes are not retained. Section headings are detected heuristically and versioned outlines are refreshed for existing documents when the library is next opened. Phase 4 sends selected document text to Gemini using a server-only API key; generated question JSON is validated before a quiz can be saved. Neither Gemini credentials nor admin credentials belong in the client.
-- **Security boundary:** Learner/guest and admin sessions use separate secrets and protected server-side middleware. Learner tokens are held in an `httpOnly`, `sameSite` cookie; only a keyed HMAC is stored for authentication. Learner and admin passwords are salted scrypt hashes.
+- **Security boundary:** Learner/guest and admin sessions use separate secrets and protected server-side middleware. Session cookies are `httpOnly`; production uses `SameSite=None; Secure` for cross-site frontend/API hosting, and state-changing requests must have the configured frontend origin. Only a keyed HMAC of the learner token is stored for authentication. Learner and admin passwords are salted scrypt hashes.
 
 ## Folder structure
 
@@ -87,7 +87,7 @@ All routes are under `/api`. Learner/guest auth, dashboard, document processing,
 | Admin | `GET /admin/documents` | Search and paginate document metadata (not document contents) |
 | Admin | `DELETE /admin/documents/:documentId` | Delete document metadata/content |
 
-Admin routes require a separate signed, short-lived, `httpOnly`, `sameSite=strict` admin cookie; a learner cookie alone never grants access. Admin views return document and quiz metadata only, not extracted PDF text or quiz question/answer content. Deleting a quiz also removes its attempts; deleting a document removes its stored extracted text while existing quizzes retain their source filename snapshot. Deleting a learner document does not restore one of the five lifetime upload slots. For pre-existing guest records, the counter is initialized from documents still stored when first checked; historical documents already deleted before this feature cannot be counted retroactively.
+Admin routes require a separate signed, short-lived, `httpOnly` admin cookie; a learner cookie alone never grants access. Admin views return document and quiz metadata only, not extracted PDF text or quiz question/answer content. Deleting a quiz also removes its attempts; deleting a document removes its stored extracted text while existing quizzes retain their source filename snapshot. Deleting a learner document does not restore one of the five lifetime upload slots. For pre-existing guest records, the counter is initialized from documents still stored when first checked; historical documents already deleted before this feature cannot be counted retroactively.
 
 Admin account provisioning is an explicit one-time operation. Set `ADMIN_USERNAME` and a unique `ADMIN_PASSWORD` of at least 14 characters in the server environment, then run `npm --prefix server run admin:provision`. Provisioning refuses to overwrite an existing username. Admin login is rate-limited independently. Learner accounts use usernames (3–32 letters, numbers, dots, underscores, or hyphens) and passwords of at least 14 characters; password recovery is not available until an email or other recovery method is configured. Guest sessions remain optional.
 
@@ -117,7 +117,7 @@ Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin provisioning command | Initial admin account provisioning only; never client-side |
 | `VITE_API_URL` | Client | Optional API origin; leave empty for Vite's `/api` development proxy |
 
-Generate fresh random values (at least 32 characters) for both JWT secrets. In production they must be different, and example/placeholder values are rejected. Set `NODE_ENV=production`, `CLIENT_ORIGIN` to the exact HTTPS frontend origin, and use HTTPS so secure cookies are enabled. Do not deploy the example values.
+Generate fresh random values (at least 32 characters) for both JWT secrets. In production they must be different, and example/placeholder values are rejected. Set `NODE_ENV=production`, `CLIENT_ORIGIN` to the exact HTTPS frontend origin, and use HTTPS so secure cookies are enabled. Keep the JWT secrets stable between deployments so existing sessions remain valid. Cross-site hosting requires browsers to allow third-party cookies; for broad browser compatibility, use frontend and API custom domains under the same registrable domain or proxy `/api` through the frontend origin. Do not deploy the example values.
 
 ## Development
 

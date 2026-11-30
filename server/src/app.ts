@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 import { env, isProd } from "./config/env";
 import { apiRouter } from "./routes";
 import { errorHandler, notFound } from "./middleware/errorHandler";
+import { validateMutationOrigin } from "./middleware/validateMutationOrigin";
 
 export function createApp() {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp() {
   app.use(cookieParser());
   if (!isProd) app.use(morgan("dev"));
 
+  app.use(validateMutationOrigin);
   app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
   app.use("/api", apiRouter);
 

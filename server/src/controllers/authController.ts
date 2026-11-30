@@ -23,7 +23,7 @@ const DUMMY_PASSWORD_HASH = "scrypt$quizora-login-dummy-salt$0000000000000000000
 const cookieOptions = {
   httpOnly: true,
   secure: isProd,
-  sameSite: "lax" as const,
+  sameSite: isProd ? "none" as const : "lax" as const,
   maxAge: GUEST_SESSION_MAX_AGE,
   path: "/api",
 };
@@ -117,7 +117,7 @@ export const endGuestSession = asyncHandler(async (req: Request, res: Response) 
   res.clearCookie(GUEST_COOKIE_NAME, {
     httpOnly: true,
     secure: isProd,
-    sameSite: "lax",
+    sameSite: isProd ? "none" : "lax",
     path: "/api",
   });
   res.status(204).end();
