@@ -1,0 +1,36 @@
+{
+  "name": "quizora-server",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "test": "tsx --test test/pdfProcessor.test.ts test/topicExtractor.test.ts test/questionGeneration.test.ts test/quizScoring.test.ts test/revisionAnalytics.test.ts test/quizSerialization.test.ts test/adminAuth.test.ts test/passwords.test.ts test/geminiQuota.test.ts",
+    "admin:provision": "tsx src/scripts/provisionAdmin.ts",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "multer": "^2.5.0",
+    "mongoose": "^8.5.0",
+    "morgan": "^1.10.0",
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.7",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/multer": "^2.3.0",
+    "@types/morgan": "^1.9.9",
+    "@types/node": "^20.14.0",
+    "tsx": "^4.16.0",
+    "typescript": "^5.5.0"
+  }
+}
